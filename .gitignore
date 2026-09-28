@@ -1,0 +1,23 @@
+# Godot 4 specific
+.godot/
+
+# Exported builds and binaries
+builds/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Android build template intermediates
+android/build/build/
+android/build/.gradle/
+android/build/libs/
+android/build/outputs/
+android/build/tmp/
+
+# Testing reports and logs
+reports/
+*.log
+
+# OS generated files
+.DS_Store

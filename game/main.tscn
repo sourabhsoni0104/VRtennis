@@ -1,0 +1,40 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://game/xr_player_rig.gd" id="2_xr_rig"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="DesktopCamera" type="Camera3D" parent="."]
+position = Vector3(0, 3.05, 17.3)
+rotation_degrees = Vector3(-14, 0, 0)
+current = true
+far = 200.0
+
+[node name="XRPlayerRig" type="XROrigin3D" parent="."]
+position = Vector3(0, 0, 12.785)
+script = ExtResource("2_xr_rig")
+
+[node name="XRCamera3D" type="XRCamera3D" parent="XRPlayerRig"]
+far = 200.0
+
+[node name="LeftHand" type="XRController3D" parent="XRPlayerRig"]
+tracker = &"left_hand"
+pose = &"grip_pose"
+
+[node name="RightHand" type="XRController3D" parent="XRPlayerRig"]
+tracker = &"right_hand"
+pose = &"grip_pose"
+
+[node name="LeftTrackedHand" type="XRNode3D" parent="XRPlayerRig"]
+tracker = &"/user/hand_tracker/left"
+
+[node name="RightTrackedHand" type="XRNode3D" parent="XRPlayerRig"]
+tracker = &"/user/hand_tracker/right"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -37, 0)
+shadow_enabled = true
