@@ -37,6 +37,10 @@ const VARIATION_CELLS_X: int = 24
 const VARIATION_CELLS_Z: int = 46
 const VARIATION_AMPLITUDE: float = 0.022
 
+var field_color: Color = CourtMaterials.COURT_BLUE
+## Mown stripes, in metres. Zero leaves the field plain.
+var stripe_width: float = 0.0
+
 var _painted_half_width: float
 var _painted_half_length: float
 var _image_width: int
@@ -101,12 +105,24 @@ func _paint_field() -> Image:
 	for cell_z in range(VARIATION_CELLS_Z):
 		for cell_x in range(VARIATION_CELLS_X):
 			var drift: float = (_hash_unit(cell_x, cell_z) - 0.5) * 2.0 * VARIATION_AMPLITUDE
-			var shade := CourtMaterials.COURT_BLUE
+			var shade := field_color
 			shade.v = clampf(shade.v * (1.0 + drift), 0.0, 1.0)
 			cells.set_pixel(cell_x, cell_z, shade)
 
 	cells.resize(_image_width, _image_height, Image.INTERPOLATE_BILINEAR)
+	if stripe_width > 0.0:
+		_mow(cells)
 	return cells
+
+
+func _mow(image: Image) -> void:
+	var step: int = maxi(1, int(stripe_width * pixels_per_metre_z()))
+	var shade := Image.create(_image_width, step, false, Image.FORMAT_RGBA8)
+	shade.fill(Color(0.0, 0.0, 0.0, 0.13))
+	image.convert(Image.FORMAT_RGBA8)
+	for top in range(0, _image_height, step * 2):
+		image.blend_rect(shade, Rect2i(0, 0, _image_width, step), Vector2i(0, top))
+	image.convert(Image.FORMAT_RGB8)
 
 
 func _draw_markings(image: Image) -> void:

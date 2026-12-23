@@ -37,7 +37,7 @@ const SUN_SPECULAR: float = 0.6
 
 
 
-const SHADOW_MAX_DISTANCE: float = 30.0
+const SHADOW_MAX_DISTANCE: float = 45.0
 const SHADOW_SPLIT_FIRST: float = 0.08
 const SHADOW_SPLIT_SECOND: float = 0.20
 const SHADOW_SPLIT_THIRD: float = 0.55
@@ -48,13 +48,13 @@ const SHADOW_BIAS: float = 0.05
 
 
 const AMBIENT_SKY_CONTRIBUTION: float = 1.0
-const AMBIENT_ENERGY: float = 1.0
+const AMBIENT_ENERGY: float = 0.62
 const SKY_REFLECTION_CONTRIBUTION: float = 1.0
 
 
 
 
-const TONEMAP_WHITE: float = 1.6
+const TONEMAP_WHITE: float = 2.4
 const TONEMAP_EXPOSURE: float = 1.0
 
 

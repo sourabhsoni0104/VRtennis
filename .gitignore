@@ -21,3 +21,4 @@ reports/
 
 # OS generated files
 .DS_Store
+android/build/assets/

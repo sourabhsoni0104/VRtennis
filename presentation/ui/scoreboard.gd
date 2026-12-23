@@ -212,11 +212,15 @@ func refresh(state: MatchState) -> void:
 		(cells[1] as Label).text = str(state.games[side])
 		
 		(cells[2] as Label).text = (
-			str(state.points[side]) if state.in_tiebreak else _point_text(state, side)
+			point_text(state, side)
 		)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-func _point_text(state: MatchState, side: int) -> String:
+static func point_text(state: MatchState, side: int) -> String:
+	if state.in_tiebreak:
+		return str(state.points[side])
 	var name: String = String(state.point_name(side))
+	if name == "love":
+		return "0"
 	return ADVANTAGE_SHORT if name == String(CourtConstants.POINT_NAME_ADVANTAGE) else name

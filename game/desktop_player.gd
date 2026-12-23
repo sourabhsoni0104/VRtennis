@@ -1,6 +1,8 @@
 class_name DesktopPlayer
 extends Node3D
 
+signal pause_requested
+
 
 
 
@@ -22,6 +24,7 @@ const REACH_MINIMUM_HEIGHT: float = 0.10
 const REACH_MAXIMUM_HEIGHT: float = 2.35
 const REACH_FORWARD: float = 0.62
 const RESTING_HEIGHT: float = 0.95
+const HAND_FROM_BED := Vector3(0.0, -0.20, 0.38)
 
 
 
@@ -53,6 +56,7 @@ const FULL_SWING_SPEED: float = 9.0
 
 const RECENTRE_RATE: float = 1.6
 const SWING_WINDOW_SECONDS: float = 0.28
+const SERVE_CHARGE_SECONDS: float = 0.95
 
 @export var toward_net: Vector3 = Vector3.BACK
 
@@ -63,6 +67,8 @@ var _previous_offset := Vector2(0.0, RESTING_HEIGHT)
 var _velocity := Vector3.ZERO
 var _mouse_motion := Vector2.ZERO
 var _swing_window: float = 0.0
+var serve_charge: float = -1.0
+var _swing_type: SwingParams.ShotType = SwingParams.ShotType.TOPSPIN
 
 
 var stamina: float = 1.0
@@ -93,6 +99,15 @@ const KEY_BINDINGS := {
 	"player_serve": [KEY_SPACE],
 	"player_sprint": [KEY_SHIFT],
 	"player_ready": [KEY_Q],
+	"player_slice": [KEY_E],
+	"player_lob": [KEY_F],
+	"player_drop": [KEY_C],
+}
+
+const SHOT_KEYS := {
+	&"player_slice": SwingParams.ShotType.SLICE,
+	&"player_lob": SwingParams.ShotType.LOB,
+	&"player_drop": SwingParams.ShotType.DROP,
 }
 
 const MOUSE_BINDINGS := {
@@ -134,6 +149,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"player_ready") and not event.is_echo():
 		if not (event is InputEventMouseButton) or Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			press_ready()
+	for action: StringName in SHOT_KEYS:
+		if event.is_action_pressed(action) and not event.is_echo():
+			start_swing(SHOT_KEYS[action])
 	if event is InputEventMouseMotion:
 		_mouse_motion += (event as InputEventMouseMotion).relative
 	elif event is InputEventMouseButton:
@@ -142,8 +160,12 @@ func _input(event: InputEvent) -> void:
 			if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 			elif mouse_event.button_index == MOUSE_BUTTON_LEFT:
-				_swing_window = SWING_WINDOW_SECONDS
+				start_swing(SwingParams.ShotType.TOPSPIN)
 	elif event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE and event.is_pressed():
+		if not pause_requested.get_connections().is_empty():
+			get_viewport().set_input_as_handled()
+			pause_requested.emit()
+			return
 		Input.set_mouse_mode(
 			Input.MOUSE_MODE_VISIBLE
 			if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
@@ -199,6 +221,29 @@ func _trigger_split_step() -> void:
 	_last_ready_time = -INF
 	_split_step_timer = SPLIT_STEP_DURATION
 	_split_step_flash = SPLIT_STEP_FLASH_SECONDS
+
+
+## Hold the serve key to build pace, let go to serve. Returns -1 until the serve is struck.
+func update_serve_charge(delta: float) -> float:
+	if serve_charge < 0.0:
+		if Input.is_action_just_pressed("player_serve"):
+			serve_charge = 0.0
+		return -1.0
+	serve_charge = minf(1.0, serve_charge + delta / SERVE_CHARGE_SECONDS)
+	if Input.is_action_pressed("player_serve") and serve_charge < 1.0:
+		return -1.0
+	var struck: float = serve_charge
+	serve_charge = -1.0
+	return struck
+
+
+func start_swing(type: SwingParams.ShotType) -> void:
+	_swing_type = type
+	_swing_window = SWING_WINDOW_SECONDS
+
+
+func swing_type() -> SwingParams.ShotType:
+	return _swing_type
 
 
 func wants_swing() -> bool:
@@ -295,6 +340,7 @@ func _move_racket(delta: float) -> void:
 	_racket_holder.basis = _face_basis(facing, right, delta)
 	if _avatar != null and is_instance_valid(_avatar):
 		_avatar.track_ball(_racket_holder.global_position, delta)
+		_avatar.reach_to(_racket_holder.to_global(HAND_FROM_BED))
 
 
 
@@ -320,7 +366,7 @@ func _face_basis(facing: Vector3, right: Vector3, delta: float) -> Basis:
 
 const HUD_BAR_SIZE := Vector2(180.0, 12.0)
 const HUD_MARGIN: float = 20.0
-const STAMINA_COLOUR := Color(0.55, 0.85, 0.35)
+const STAMINA_COLOUR := Color(0.863, 0.929, 0.196)
 const STAMINA_EXHAUSTED_COLOUR := Color(0.9, 0.3, 0.25)
 
 
@@ -336,10 +382,8 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
 
-	var caption := Label.new()
-	caption.text = "STAMINA"
-	caption.add_theme_font_size_override("font_size", 12)
-	_anchor_bottom_left(caption, Vector2(HUD_MARGIN, -HUD_MARGIN - HUD_BAR_SIZE.y - 18.0), Vector2(120.0, 16.0))
+	var caption := UiKit.text("Stamina", 21)
+	_anchor_bottom_left(caption, Vector2(HUD_MARGIN, -HUD_MARGIN - HUD_BAR_SIZE.y - 28.0), Vector2(120.0, 26.0))
 	root.add_child(caption)
 
 	var back := ColorRect.new()
@@ -355,13 +399,10 @@ func _build_hud() -> void:
 	_stamina_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.add_child(_stamina_fill)
 
-	_split_step_label = Label.new()
-	_split_step_label.text = "Split step!"
-	_split_step_label.add_theme_font_size_override("font_size", 22)
-	_split_step_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.4))
+	_split_step_label = UiKit.text("Split step!", 30, UiKit.BALL, true)
 	_split_step_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_split_step_label.add_theme_constant_override("outline_size", 4)
-	_anchor_bottom_left(_split_step_label, Vector2(HUD_MARGIN, -HUD_MARGIN - HUD_BAR_SIZE.y - 52.0), Vector2(200.0, 30.0))
+	_anchor_bottom_left(_split_step_label, Vector2(HUD_MARGIN, -HUD_MARGIN - HUD_BAR_SIZE.y - 68.0), Vector2(200.0, 36.0))
 	_split_step_label.visible = false
 	root.add_child(_split_step_label)
 

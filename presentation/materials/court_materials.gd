@@ -11,8 +11,12 @@ extends RefCounted
 
 
 
-const COURT_BLUE := Color(0.153, 0.361, 0.569)
-const APRON_GREEN := Color(0.216, 0.384, 0.278)
+const COURT_BLUE := Color(0.118, 0.290, 0.490)
+const APRON_GREEN := Color(0.176, 0.318, 0.235)
+const COURT_CLAY := Color(0.640, 0.300, 0.170)
+const APRON_CLAY := Color(0.560, 0.255, 0.145)
+const COURT_GRASS := Color(0.330, 0.460, 0.200)
+const APRON_GRASS := Color(0.235, 0.360, 0.155)
 const LINE_WHITE := Color(0.925, 0.937, 0.925)
 const NET_CORD_BLACK := Color(0.045, 0.051, 0.055)
 const NET_TAPE_WHITE := Color(0.902, 0.914, 0.906)
@@ -40,8 +44,24 @@ static func hard_court(albedo_texture: Texture2D) -> StandardMaterial3D:
 	return material
 
 
-static func apron() -> StandardMaterial3D:
-	return opaque(APRON_GREEN, 0.88, 0.0)
+static func court_color(surface: CourtGeometry.Surface) -> Color:
+	match surface:
+		CourtGeometry.Surface.CLAY:
+			return COURT_CLAY
+		CourtGeometry.Surface.GRASS:
+			return COURT_GRASS
+		_:
+			return COURT_BLUE
+
+
+static func apron(surface: CourtGeometry.Surface = CourtGeometry.Surface.HARD) -> StandardMaterial3D:
+	match surface:
+		CourtGeometry.Surface.CLAY:
+			return opaque(APRON_CLAY, 0.96, 0.0)
+		CourtGeometry.Surface.GRASS:
+			return opaque(APRON_GRASS, 0.96, 0.0)
+		_:
+			return opaque(APRON_GREEN, 0.88, 0.0)
 
 
 

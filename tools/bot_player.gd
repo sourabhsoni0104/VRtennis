@@ -104,6 +104,7 @@ const NO_LANDING_PENALTY: float = 240.0
 
 const SERVE_CONTACT_HEIGHT: float = 2.80
 const SERVE_STANCE_X: float = 1.30
+const RECEIVE_STANCE_X: float = 2.90
 const SERVE_STANCE_BEHIND_BASELINE: float = 0.10
 const SERVE_TARGET_X: float = 1.90
 const SERVE_TARGET_DEPTH: float = 4.80
@@ -166,6 +167,14 @@ func recovery_position() -> Vector3:
 		float(end_sign) * (CourtConstants.HALF_COURT_LENGTH + RECOVERY_DEPTH_OFFSET)
 	)
 
+
+
+## Where to stand to receive a serve: diagonally across, in line with the box it must land in.
+func receive_position(deuce_court: bool) -> Vector3:
+	var side: float = 1.0 if deuce_court else -1.0
+	return Vector3(
+		float(end_sign) * side * RECEIVE_STANCE_X, 0.0, baseline_z() + float(end_sign) * RECOVERY_DEPTH_OFFSET
+	)
 
 
 func reset_point() -> void:
@@ -408,7 +417,7 @@ func serve_target(deuce_court: bool) -> Vector3:
 
 func choose_serve(
 	toss: BallState, deuce_court: bool, apply_error: bool = true,
-	placement: float = 0.0
+	placement: float = 0.0, pace: float = -1.0
 ) -> SwingParams:
 	var rng := DeterministicRng.new(
 		_seed(toss.tick, SERVE_SALT ^ (1 if deuce_court else 2))
@@ -430,6 +439,9 @@ func choose_serve(
 	var powers: Array[float] = SERVE_POWER_CANDIDATES
 	if second_serve:
 		powers = SECOND_SERVE_POWER_CANDIDATES
+	if pace >= 0.0:
+		var asked: float = lerpf(powers[0], powers[-1], clampf(pace, 0.0, 1.0))
+		powers = [asked, asked * 0.95]
 
 	var type: SwingParams.ShotType = types[0]
 	var best: Dictionary = {"power": SERVE_POWER_CANDIDATES[0], "aim_y": 0.0, "score": INF}

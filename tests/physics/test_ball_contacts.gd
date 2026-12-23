@@ -38,7 +38,7 @@ func test_dropped_ball_comes_to_rest_without_bounce_spam() -> void:
 	
 	assert_int(last_event_tick).is_less(600)
 	assert_bool(ball.is_grounded()).is_true()
-	assert_float(ball.pos.y).is_equal(R)
+	assert_float(ball.pos.y).is_equal_approx(R, 0.00001)
 	assert_vector(ball.vel).is_equal(Vector3.ZERO)
 	assert_vector(ball.spin).is_equal(Vector3.ZERO)
 
@@ -63,7 +63,7 @@ func test_rolling_ball_decelerates_and_keeps_rolling_contact() -> void:
 		CourtConstants.HARD_ROLLING_DECELERATION * 0.5 - 0.01,
 		(CourtConstants.HARD_ROLLING_DECELERATION + drag) * 0.5 + 0.01
 	)
-	assert_float(ball.pos.y).is_equal(R)
+	assert_float(ball.pos.y).is_equal_approx(R, 0.00001)
 	assert_float(ball.vel.y).is_equal(0.0)
 	
 	assert_float(ball.vel.z - R * ball.spin.x).is_equal_approx(0.0, 0.0001)

@@ -45,6 +45,8 @@ var painted_half_length: float = CourtConstants.HALF_COURT_LENGTH + CourtVisualC
 
 @export var with_collision: bool = true
 
+var surface: CourtGeometry.Surface = CourtGeometry.Surface.HARD
+
 var _mesh_instance: MeshInstance3D
 var _static_body: StaticBody3D
 var _line_texture: ImageTexture
@@ -61,7 +63,7 @@ func build() -> void:
 	if _mesh_instance != null:
 		return
 
-	_line_texture = CourtLineTexture.new(painted_half_width, painted_half_length).build()
+	_line_texture = _paint()
 
 	var mesh := ArrayMesh.new()
 	_append_painted_surface(mesh)
@@ -71,7 +73,7 @@ func build() -> void:
 	_mesh_instance.name = SURFACE_NAME
 	_mesh_instance.mesh = mesh
 	_mesh_instance.set_surface_override_material(0, CourtMaterials.hard_court(_line_texture))
-	_mesh_instance.set_surface_override_material(1, CourtMaterials.apron())
+	_mesh_instance.set_surface_override_material(1, CourtMaterials.apron(surface))
 	
 	
 	_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,6 +83,25 @@ func build() -> void:
 		_static_body = _build_body()
 		add_child(_static_body)
 
+
+
+## Repaint an existing court. Bounce behaviour lives in CourtGeometry.
+func change_surface(next: CourtGeometry.Surface) -> void:
+	if next == surface:
+		return
+	surface = next
+	if _mesh_instance == null:
+		return
+	_line_texture = _paint()
+	_mesh_instance.set_surface_override_material(0, CourtMaterials.hard_court(_line_texture))
+	_mesh_instance.set_surface_override_material(1, CourtMaterials.apron(surface))
+
+
+func _paint() -> ImageTexture:
+	var painter := CourtLineTexture.new(painted_half_width, painted_half_length)
+	painter.field_color = CourtMaterials.court_color(surface)
+	painter.stripe_width = 1.5 if surface == CourtGeometry.Surface.GRASS else 0.0
+	return painter.build()
 
 
 func static_body() -> StaticBody3D:
